@@ -1,6 +1,3 @@
-# AWS Ops Copilot lab foundation (Phase 1): encryption, runbooks bucket,
-# approvals topic and log group. IAM lives in iam.tf; the managed plane (KB, Lambdas, Gateway, Runtime) is in its own files.
-
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -11,7 +8,7 @@ locals {
 resource "aws_kms_key" "main" {
   description             = "${local.name} lab CMK (runbooks bucket, approvals topic)"
   enable_key_rotation     = true
-  deletion_window_in_days = 7 # minimum; lab keys are ephemeral
+  deletion_window_in_days = 7
 }
 
 resource "aws_kms_alias" "main" {
@@ -21,7 +18,7 @@ resource "aws_kms_alias" "main" {
 
 resource "aws_s3_bucket" "runbooks" {
   bucket        = "${local.name}-runbooks-${local.account_id}"
-  force_destroy = true # ephemeral lab: teardown must not be blocked by objects
+  force_destroy = true
 }
 
 resource "aws_s3_bucket_public_access_block" "runbooks" {
@@ -55,7 +52,6 @@ resource "aws_sns_topic" "approvals" {
   kms_master_key_id = aws_kms_key.main.arn
 }
 
-# Default (service-managed) log encryption: a CMK would need a logs.amazonaws.com key policy.
 resource "aws_cloudwatch_log_group" "main" {
   name              = "/${local.name}/functions"
   retention_in_days = var.log_retention_days

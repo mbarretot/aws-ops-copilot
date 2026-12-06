@@ -6,7 +6,6 @@ terraform {
   }
 }
 
-# use_floci = true points every service at the local Floci emulator with dummy credentials.
 provider "aws" {
   region                      = var.region
   access_key                  = var.use_floci ? "test" : null
@@ -16,9 +15,8 @@ provider "aws" {
   skip_metadata_api_check     = var.use_floci
   s3_use_path_style           = var.use_floci
 
-  # Only services this stack uses. Budgets are skipped on Floci (see budget.tf).
   endpoints {
-    bedrockagent     = local.ep # Floci gap: not implemented, KB resources are skipped on Floci
+    bedrockagent     = local.ep
     bedrockagentcore = local.ep
     cloudwatchlogs   = local.ep
     ecr              = local.ep

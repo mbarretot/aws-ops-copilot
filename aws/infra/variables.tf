@@ -39,7 +39,7 @@ variable "github_repo" {
 }
 
 variable "budget_limit_usd" {
-  description = "Monthly cost budget in USD (lab cap, ADR-0005)."
+  description = "Monthly cost budget in USD (lab cap)."
   type        = number
   default     = 3
 

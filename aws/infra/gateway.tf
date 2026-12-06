@@ -1,7 +1,3 @@
-# AgentCore Gateway (MCP, AWS_IAM) exposing the two tool Lambdas. Tool names and argument
-# schemas mirror aws/src/opscopilot/mcp_server.py. The Gateway publishes each tool as
-# "<target>___<tool>" (e.g. costs___get_cost_by_service).
-
 locals {
 
   gateway_tools = {
@@ -44,7 +40,6 @@ data "aws_iam_policy_document" "gateway_trust" {
       type        = "Service"
       identifiers = ["bedrock-agentcore.amazonaws.com"]
     }
-    # The gateway ARN is unknown before creation (and would be a cycle), so trust is scoped to this account.
     condition {
       test     = "StringEquals"
       variable = "aws:SourceAccount"
@@ -72,8 +67,6 @@ resource "aws_iam_role_policy" "gateway" {
   policy = data.aws_iam_policy_document.gateway.json
 }
 
-# Same-account function: the identity policy above is enough, no aws_lambda_permission needed
-# (AgentCore devguide, "Access a Lambda function").
 resource "aws_bedrockagentcore_gateway" "main" {
   name            = "${local.name}-gateway"
   role_arn        = aws_iam_role.gateway.arn
@@ -83,8 +76,6 @@ resource "aws_bedrockagentcore_gateway" "main" {
   depends_on = [aws_iam_role_policy.gateway]
 }
 
-# Floci gap: deleting a target leaves it in DELETING forever (a second DeleteGatewayTarget call removes
-# it), so the provider waits out its delete timeout and destroy hangs. Targets exist only on real AWS.
 resource "aws_bedrockagentcore_gateway_target" "tool" {
   for_each = var.use_floci ? {} : local.gateway_tools
 

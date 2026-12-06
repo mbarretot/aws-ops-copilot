@@ -1,16 +1,12 @@
-# AgentCore Runtime for the agent container (ADR-0001). ECR always exists; the runtime and its
-# role exist only once an image is available (var.agent_image_uri).
-
 locals {
-  runtime_enabled = var.agent_image_uri != ""
-  # "us.anthropic.x" is an inference profile; IAM needs the profile ARN and the underlying model ARN.
+  runtime_enabled     = var.agent_image_uri != ""
   foundation_model_id = replace(var.agent_model_id, "/^[a-z]{2}\\./", "")
 }
 
 resource "aws_ecr_repository" "agent" {
   name                 = "${local.name}-agent"
-  image_tag_mutability = "MUTABLE" # lab: reuse the "latest"-style tag
-  force_delete         = true      # ephemeral lab: teardown must not be blocked by images
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
 
   image_scanning_configuration {
     scan_on_push = true
@@ -48,7 +44,7 @@ data "aws_iam_policy_document" "runtime" {
   statement {
     sid       = "EcrAuthToken"
     actions   = ["ecr:GetAuthorizationToken"]
-    resources = ["*"] # this ECR API does not support resource-level permissions
+    resources = ["*"]
   }
   statement {
     sid       = "InvokeChosenModelOnly"
@@ -87,7 +83,7 @@ resource "aws_iam_role_policy" "runtime" {
 
 resource "aws_bedrockagentcore_agent_runtime" "agent" {
   count              = local.runtime_enabled ? 1 : 0
-  agent_runtime_name = replace("${local.name}_agent", "-", "_") # runtime names allow letters, digits and underscores
+  agent_runtime_name = replace("${local.name}_agent", "-", "_")
   role_arn           = aws_iam_role.runtime[0].arn
 
   agent_runtime_artifact {

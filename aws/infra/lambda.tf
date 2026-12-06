@@ -1,24 +1,19 @@
-# Two read-only tool Lambdas behind the AgentCore Gateway (ADR-0002, ADR-0003).
-# Outside the VPC on purpose: Cost Explorer has no VPC endpoint (cost-estimate.md section 6).
-
 locals {
   src_dir = "${path.module}/../src"
 
-  # Without a KB (Floci) the runbooks tool still deploys, pointing at a placeholder id.
   kb_id  = local.kb_enabled ? one(aws_bedrockagent_knowledge_base.runbooks[*].id) : "floci-no-kb"
   kb_arn = local.kb_enabled ? one(aws_bedrockagent_knowledge_base.runbooks[*].arn) : "arn:aws:bedrock:${var.region}:${local.account_id}:knowledge-base/${local.kb_id}"
 }
 
-# Pure Python plus boto3 from the Lambda runtime: only the tool modules and handlers are shipped.
 data "archive_file" "tools" {
   type             = "zip"
   source_dir       = local.src_dir
   output_path      = "${path.module}/.terraform/opscopilot-tools.zip"
-  output_file_mode = "0666" # stable hash across machines
+  output_file_mode = "0666"
   excludes = setunion(
     fileset(local.src_dir, "**/__pycache__/**"),
     fileset(local.src_dir, "*.egg-info/**"),
-    ["opscopilot/agents.py", "opscopilot/app.py", "opscopilot/mcp_server.py"], # need strands/mcp, not used by the Lambdas
+    ["opscopilot/agents.py", "opscopilot/app.py", "opscopilot/mcp_server.py"],
   )
 }
 
@@ -73,7 +68,6 @@ resource "aws_lambda_function" "tool" {
 
   reserved_concurrent_executions = var.lambda_reserved_concurrency
 
-  # Reuse the project log group (retention from log_retention_days); X-Ray stays off (no tracing_config).
   logging_config {
     log_format = "Text"
     log_group  = aws_cloudwatch_log_group.main.name

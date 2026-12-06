@@ -1,4 +1,3 @@
-# Runs against Floci only. Never remove use_floci.
 variables {
   use_floci = true
 }
@@ -41,7 +40,7 @@ run "foundation_plan" {
 }
 
 run "iam_least_privilege" {
-  command = apply # policy documents depend on resource ARNs unknown at plan time
+  command = apply
 
   assert {
     condition     = alltrue([for r in aws_iam_role.fn : strcontains(r.assume_role_policy, "lambda.amazonaws.com")])

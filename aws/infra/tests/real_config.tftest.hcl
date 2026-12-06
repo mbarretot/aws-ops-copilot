@@ -1,5 +1,3 @@
-# Real-AWS code paths (use_floci = false) checked with a MOCKED provider:
-# no credentials, no network, no AWS call of any kind.
 mock_provider "aws" {
   override_during = plan
 

@@ -1,6 +1,3 @@
-# Cost guardrail (ADR-0005). Created on real AWS only: skipped on Floci.
-# Teardown of everything in this stack: `make floci-destroy` (Floci) or
-# `terraform destroy` (real AWS, explicit go-ahead required).
 resource "aws_budgets_budget" "lab" {
   count        = var.use_floci ? 0 : 1
   name         = "${local.name}-monthly"

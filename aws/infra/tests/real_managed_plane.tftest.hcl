@@ -1,8 +1,4 @@
-# Real-AWS paths of the managed plane (Knowledge Base, runtime role) checked with a MOCKED
-# provider: no credentials, no network, no AWS call of any kind.
-# Applied (not just planned) against mocks, because policy documents depend on resource ARNs.
 mock_provider "aws" {
-  # Computed ARNs must parse as ARNs for the provider's plan-time validation.
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::123456789012:role/mock" }
   }
@@ -50,7 +46,6 @@ variables {
 run "knowledge_base_on_s3_vectors" {
   command = apply
 
-  # Titan Text Embeddings v2 = 1024 float32 dimensions, cosine. KB text/metadata keys must stay non-filterable.
   assert {
     condition     = one(aws_s3vectors_index.runbooks).dimension == 1024 && one(aws_s3vectors_index.runbooks).distance_metric == "cosine" && one(aws_s3vectors_index.runbooks).data_type == "float32"
     error_message = "Vector index must be 1024-d float32 cosine."
@@ -155,7 +150,6 @@ run "runtime_off_without_image" {
   }
 }
 
-# Tool names and argument schemas must match aws/src/opscopilot/mcp_server.py.
 run "tool_schemas_match_mcp_server" {
   command = apply
 

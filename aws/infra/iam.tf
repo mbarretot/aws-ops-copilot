@@ -1,5 +1,3 @@
-# One least-privilege role per function. Lambda assumes them (fn-runbooks and the tool Lambdas live in lambda.tf).
-
 locals {
   roles = {
     costos     = "${local.name}-fn-costos"
@@ -25,7 +23,6 @@ resource "aws_iam_role" "fn" {
   assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
 }
 
-# Basic logging, scoped to the project log group only (no AWSLambdaBasicExecutionRole: it uses "*").
 data "aws_iam_policy_document" "logging" {
   statement {
     sid       = "WriteProjectLogs"
@@ -39,7 +36,7 @@ data "aws_iam_policy_document" "costos" {
   statement {
     sid       = "CostExplorerRead"
     actions   = ["ce:Get*", "ce:Describe*"]
-    resources = ["*"] # Cost Explorer read APIs do not support resource-level permissions
+    resources = ["*"]
   }
 }
 
@@ -57,12 +54,12 @@ data "aws_iam_policy_document" "telemetria" {
   statement {
     sid       = "LogsQueryResults"
     actions   = ["logs:GetQueryResults", "logs:StopQuery", "logs:DescribeLogGroups", "logs:DescribeQueries"]
-    resources = ["*"] # these Logs APIs do not support resource-level permissions
+    resources = ["*"]
   }
   statement {
     sid       = "XRayRead"
     actions   = ["xray:Get*", "xray:BatchGet*"]
-    resources = ["*"] # X-Ray read APIs do not support resource-level permissions
+    resources = ["*"]
   }
 }
 

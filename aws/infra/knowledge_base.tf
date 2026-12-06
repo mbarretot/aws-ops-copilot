@@ -1,18 +1,12 @@
-# Runbooks Knowledge Base on S3 Vectors (cost-estimate.md section 8: no hourly vector store charge).
-
 locals {
   embedding_model_arn = "arn:aws:bedrock:${var.region}::foundation-model/${var.embedding_model_id}"
   kb_enabled          = !var.use_floci
 }
 
-# Floci gaps: (1) bedrock-agent (Knowledge Bases) is not implemented; (2) S3 Vectors Get/List by
-# vectorBucketArn return 404 "vector bucket null", which the provider uses on refresh and destroy, so the
-# bucket and index cannot be managed. Everything below exists only when use_floci = false.
-# Default SSE-S3 encryption: a CMK would need extra grants for the Bedrock service role.
 resource "aws_s3vectors_vector_bucket" "runbooks" {
   count              = local.kb_enabled ? 1 : 0
   vector_bucket_name = "${local.name}-vectors-${local.account_id}"
-  force_destroy      = true # ephemeral lab: teardown must not be blocked by vectors
+  force_destroy      = true
 }
 
 resource "aws_s3vectors_index" "runbooks" {
@@ -20,10 +14,9 @@ resource "aws_s3vectors_index" "runbooks" {
   vector_bucket_name = aws_s3vectors_vector_bucket.runbooks[0].vector_bucket_name
   index_name         = "${local.name}-runbooks"
   data_type          = "float32"
-  dimension          = 1024 # Titan Text Embeddings v2 default
+  dimension          = 1024
   distance_metric    = "cosine"
 
-  # Bedrock KB stores chunk text and its metadata in these keys; they exceed the filterable limit.
   metadata_configuration {
     non_filterable_metadata_keys = ["AMAZON_BEDROCK_TEXT", "AMAZON_BEDROCK_METADATA"]
   }
@@ -45,7 +38,7 @@ data "aws_iam_policy_document" "kb_trust" {
     condition {
       test     = "ArnLike"
       variable = "aws:SourceArn"
-      values   = ["arn:aws:bedrock:${var.region}:${local.account_id}:knowledge-base/*"] # KB id is unknown before creation
+      values   = ["arn:aws:bedrock:${var.region}:${local.account_id}:knowledge-base/*"]
     }
   }
 }
@@ -126,7 +119,6 @@ resource "aws_bedrockagent_knowledge_base" "runbooks" {
     }
   }
 
-  # The role policy must exist before Bedrock validates access to the index.
   depends_on = [aws_iam_role_policy.kb]
 }
 
@@ -134,7 +126,7 @@ resource "aws_bedrockagent_data_source" "runbooks" {
   count                = local.kb_enabled ? 1 : 0
   knowledge_base_id    = aws_bedrockagent_knowledge_base.runbooks[0].id
   name                 = "${local.name}-runbooks-s3"
-  data_deletion_policy = "DELETE" # vectors go away with the stack; the lab is ephemeral
+  data_deletion_policy = "DELETE"
 
   data_source_configuration {
     type = "S3"

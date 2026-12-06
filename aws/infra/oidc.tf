@@ -1,5 +1,3 @@
-# GitHub Actions OIDC, plan-only. Created only on real AWS and only when github_repo is set.
-# Applying from CI is out of scope for the lab: this role cannot create or change anything.
 locals {
   oidc_enabled = var.github_repo != "" && !var.use_floci
   github_sub   = "repo:${var.github_repo}:ref:refs/heads/main"
@@ -38,19 +36,18 @@ resource "aws_iam_role" "github_plan" {
   assume_role_policy = data.aws_iam_policy_document.github_trust[0].json
 }
 
-# Explicit minimal list for `terraform plan` (refresh) of this stack. Not ReadOnlyAccess.
 data "aws_iam_policy_document" "github_plan" {
   count = local.oidc_enabled ? 1 : 0
 
   statement {
     sid       = "KmsRead"
     actions   = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:GetKeyRotationStatus", "kms:ListResourceTags"]
-    resources = ["arn:aws:kms:${var.region}:${local.account_id}:key/*"] # key id unknown at policy time
+    resources = ["arn:aws:kms:${var.region}:${local.account_id}:key/*"]
   }
   statement {
     sid       = "KmsAliasList"
     actions   = ["kms:ListAliases"]
-    resources = ["*"] # list API: no resource-level permissions
+    resources = ["*"]
   }
   statement {
     sid = "S3BucketRead"
@@ -76,7 +73,7 @@ data "aws_iam_policy_document" "github_plan" {
   statement {
     sid       = "LogsDescribe"
     actions   = ["logs:DescribeLogGroups"]
-    resources = ["*"] # list API: no resource-level permissions
+    resources = ["*"]
   }
   statement {
     sid = "IamRead"
@@ -96,7 +93,7 @@ data "aws_iam_policy_document" "github_plan" {
   }
   statement {
     sid       = "Identity"
-    actions   = ["sts:GetCallerIdentity"] # always allowed; listed for clarity
+    actions   = ["sts:GetCallerIdentity"]
     resources = ["*"]
   }
 }

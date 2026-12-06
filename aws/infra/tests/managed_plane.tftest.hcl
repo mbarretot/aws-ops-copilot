@@ -1,4 +1,3 @@
-# Phase 2b managed plane on Floci. Never remove use_floci.
 variables {
   use_floci = true
 }
@@ -6,7 +5,6 @@ variables {
 run "managed_plane_plan" {
   command = plan
 
-  # Floci gaps: no Knowledge Bases and no S3 Vectors Get/List by ARN, so these resources are skipped.
   assert {
     condition     = length(aws_s3vectors_vector_bucket.runbooks) == 0 && length(aws_s3vectors_index.runbooks) == 0
     error_message = "S3 Vectors bucket and index must be skipped on Floci."
@@ -27,7 +25,6 @@ run "managed_plane_plan" {
     condition     = aws_bedrockagentcore_gateway.main.authorizer_type == "AWS_IAM" && aws_bedrockagentcore_gateway.main.protocol_type == "MCP"
     error_message = "Gateway must be MCP with AWS_IAM authorizer."
   }
-  # Floci gap: gateway target deletion never completes, so targets are skipped (see gateway.tf).
   assert {
     condition     = length(aws_bedrockagentcore_gateway_target.tool) == 0
     error_message = "Gateway targets must be skipped on Floci."
@@ -46,7 +43,7 @@ run "apply_managed_plane_on_floci" {
   command = apply
 
   variables {
-    agent_image_uri = "000000000000.dkr.ecr.us-east-1.amazonaws.com/opscopilot-agent:dummy" # dummy: nothing is pulled
+    agent_image_uri = "000000000000.dkr.ecr.us-east-1.amazonaws.com/opscopilot-agent:dummy"
   }
 
   assert {
