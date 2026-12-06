@@ -1,6 +1,17 @@
-# AWS Ops Copilot: Terraform foundation (Phase 1)
+# AWS Ops Copilot: Terraform (Phase 1 foundation + Phase 2b managed plane)
 
-KMS CMK, S3 runbooks bucket, SNS approvals topic, CloudWatch log group, three least-privilege Lambda roles (`fn-costos`, `fn-telemetria`, `fn-acciones`), an AWS Budget and a plan-only GitHub OIDC role. No Lambdas yet. Region: `us-east-1`.
+Foundation: KMS CMK, S3 runbooks bucket, SNS approvals topic, CloudWatch log group, three least-privilege Lambda roles (`fn-costos`, `fn-telemetria`, `fn-acciones`), an AWS Budget and a plan-only GitHub OIDC role. Region: `us-east-1`.
+
+Managed plane (Phase 2b, read-only, ADR-0003):
+
+| File | What |
+|---|---|
+| `knowledge_base.tf` | S3 Vectors bucket + index (1024-d, cosine), Bedrock Knowledge Base (Titan Text Embeddings v2), S3 data source on the runbooks bucket, least-privilege KB role |
+| `lambda.tf` | Two tool Lambdas (`costs`, `runbooks`; python3.12, arm64, outside the VPC), zipped from `../src/opscopilot` with `archive_file`; new `fn-runbooks` role (`bedrock:Retrieve` on this KB only) |
+| `gateway.tf` | AgentCore Gateway (MCP, `AWS_IAM`), gateway service role (`lambda:InvokeFunction` on the two functions), one target per Lambda with inline tool schemas that mirror `src/opscopilot/mcp_server.py` |
+| `runtime.tf` | ECR repository (scan on push, `force_delete`) and, only when `agent_image_uri` is set, the AgentCore Runtime plus its role |
+
+The Gateway publishes tools as `<target>___<tool>` (for example `costs___get_cost_by_service`); the agent code strips the prefix. There is no Action or telemetry Lambda yet (Phase 3).
 
 ## Run on Floci
 
@@ -23,6 +34,12 @@ make floci-destroy
 |---|---|---|
 | `aws_budgets_budget.lab` | `count = var.use_floci ? 0 : 1` | Not exercised on Floci; verified only with a mocked provider. |
 | GitHub OIDC provider and role | `github_repo != "" && !use_floci` | Account-level identity provider; off by default. |
+| Knowledge Base, data source, KB role | `count = local.kb_enabled ? 1 : 0` | Floci gap: `bedrock-agent` (`/knowledgebases`) is not implemented. |
+| S3 Vectors bucket and index | `count = local.kb_enabled ? 1 : 0` | Floci gap: Get/List by `vectorBucketArn` returns 404 (`vector bucket null`), which the provider uses on refresh and destroy. |
+| Gateway targets | `for_each = var.use_floci ? {} : local.gateway_tools` | Floci gap: deleting a target leaves it in `DELETING` forever (a second delete call removes it), so `destroy` hangs. Gateway, Lambdas, ECR and Runtime do apply and destroy cleanly. |
+| Runtime and its role | `agent_image_uri == ""` | No image exists yet. On Floci pass any dummy URI (`-var agent_image_uri=000000000000.dkr.ecr.us-east-1.amazonaws.com/opscopilot-agent:dummy`); nothing is pulled. |
+
+The runbooks Lambda gets `KNOWLEDGE_BASE_ID=floci-no-kb` on Floci. Schemas, KB, vector index and every IAM policy are asserted in `tests/real_managed_plane.tftest.hcl` (mocked provider, applied against mocks: no network). Floci-side checks live in `tests/managed_plane.tftest.hcl`.
 
 The real-AWS paths are covered by `tests/real_config.tftest.hcl`, which uses a mocked provider: no network, no credentials.
 
@@ -30,11 +47,22 @@ The real-AWS paths are covered by `tests/real_config.tftest.hcl`, which uses a m
 
 1. Explicit go-ahead from the owner for this session. Never from CI.
 2. Create the budget first: `alert_email` is required, the budget alerts at 80% and 100% of `budget_limit_usd` (default 3).
-3. Verify the cost estimate for the session is under the cap.
+3. Verify the cost estimate for the session is under the cap, and re-verify prices (cost-estimate.md marks Titan v2 embeddings, KB with own vector store and ECR storage as UNVERIFIED).
+   Also check: model access granted for the chosen Claude model and Titan v2; `lambda_reserved_concurrency` needs at least 10 unreserved units account-wide (new accounts with a quota of 10 must pass `-var lambda_reserved_concurrency=-1`).
 4. Use short-lived credentials from IAM Identity Center (see below), never long-lived keys.
-5. `terraform apply -var alert_email=you@example.com` (never `-var use_floci=true`).
-6. Teardown with one command: `terraform destroy -var alert_email=you@example.com`.
-7. Verify nothing remains:
+5. `terraform apply -var alert_email=you@example.com` (never `-var use_floci=true`). The runtime is not created yet: no image exists.
+6. Build and push the agent image (arm64) to the new ECR repo, then apply again with the image:
+   ```sh
+   terraform output -raw ecr_repository_url
+   docker build --platform linux/arm64 -t <ecr_repository_url>:v1 ../        # from aws/infra: context is aws/
+   aws ecr get-login-password | docker login --username AWS --password-stdin <registry>
+   docker push <ecr_repository_url>:v1
+   terraform apply -var alert_email=you@example.com -var agent_image_uri=<ecr_repository_url>:v1
+   ```
+7. Upload runbooks to the bucket and start the Knowledge Base ingestion job (Terraform does not run it): `aws bedrock-agent start-ingestion-job --knowledge-base-id <id> --data-source-id <id>`. Until then `search_runbooks` returns no passages.
+8. The Gateway uses `AWS_IAM`: callers must SigV4-sign MCP requests (service `bedrock-agentcore`) and have `bedrock-agentcore:InvokeGateway`. The agent app does not sign requests yet (`app.py` uses a plain MCP client); add signing before the first real run.
+9. Teardown with one command: `terraform destroy -var alert_email=you@example.com` (same `-var agent_image_uri` if it was set). ECR `force_delete` and the vector bucket `force_destroy` remove images and vectors.
+10. Verify nothing remains:
    ```sh
    aws resourcegroupstaggingapi get-resources --region us-east-1 \
      --tag-filters Key=project,Values=aws-ops-copilot

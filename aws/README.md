@@ -8,6 +8,8 @@ Python app: orchestrator + Costs and Runbooks agents (Strands Agents), read-only
 | `src/opscopilot/mcp_server.py` | FastMCP server, streamable HTTP on `127.0.0.1:8000/mcp` |
 | `src/opscopilot/agents.py` | Specialists as tools + orchestrator; model from `MODEL_ID` |
 | `src/opscopilot/app.py` | `BedrockAgentCoreApp`, `POST /invocations` on `:8080` |
+| `src/opscopilot/lambda_handlers.py` | Lambda entrypoints for the Gateway targets (`costs_handler`, `runbooks_handler`); the tool name arrives in `context.client_context.custom["bedrockAgentCoreToolName"]` as `<target>___<tool>`, arguments in `event` |
+| `Dockerfile` | arm64 image for AgentCore Runtime (non-root, port 8080); build only, never pushed from Floci work |
 
 ## Setup
 
@@ -53,4 +55,5 @@ A real answer calls the model through Bedrock, which needs AWS credentials with 
 
 - Cost Explorer: `get_cost_and_usage` works but returns zero cost for a fixed list of services, so it only proves wiring, not real numbers.
 - Cost Anomaly Detection: no monitor exists, so `get_cost_anomalies` returns an empty list with a note.
-- `search_runbooks` was not run on Floci (no Knowledge Base; part 2b creates it).
+- `search_runbooks` was not run on Floci: Floci has no Knowledge Bases (`bedrock-agent`). Phase 2b creates the KB on real AWS only.
+- Infra gaps (S3 Vectors by ARN, gateway target deletion) are listed in `infra/README.md`.
