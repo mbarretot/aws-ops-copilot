@@ -1,0 +1,14 @@
+.DS_Store
+.env
+*.tfstate*
+.terraform/
+.venv/
+node_modules/
+cdk.out/
+# Diagram sources/PNGs are delivered via chat; docs/ keeps only animated GIFs
+*.drawio
+*.png
+# Local-only: diagram working copies (committed GIFs live in docs/), third-party skill and its lock file
+architectures/
+.claude/skills/terraform-best-practices/
+skills-lock.json
