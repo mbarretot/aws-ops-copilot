@@ -2,7 +2,7 @@
 
 Prepared: 2026-12-06. Region: us-east-1. Currency: USD. Scope: ADR-0005 (one real session of about 30 minutes, hard cap 3 USD, Floci first, destroy right after).
 
-Method: public AWS and Anthropic pages only, no AWS API, CLI or credentials used. Prices that could not be read on a primary page are marked UNVERIFIED. Quantities (questions, tokens, durations) are assumptions of this document, not measurements. Re-verify every price on the day of the apply (see the checklist).
+Method: public AWS and Anthropic pages only, no AWS API, CLI or credentials used. Prices that could not be read on a primary page are marked UNVERIFIED. Quantities (questions, tokens, durations) are assumptions of this document, not measurements. Re-verify every price on the day of the apply.
 
 ## 1. Assumptions
 
@@ -177,24 +177,7 @@ Supported Bedrock Knowledge Base vector stores today (docs page "Prerequisites f
 5. Session discipline: apply, run the script of at most 20 questions, destroy. Hard stop at 40 minutes. Do not start before clock minute :00 to :20 so the hourly resources do not straddle two clock hours.
 6. Result vs cap: scenario B (S3 Vectors) is 0.16 / 0.84 / 4.24 against 3.00; Likely leaves 2.16 margin. The High case exceeds the cap only when assumptions stack, and the limits in items 3 to 5 bring it under.
 
-## 9. Pre-flight checklist before the real apply
-
-| Done | Check |
-|---|---|
-| [ ] | AWS Budget with an alert at 3 USD (and a forecast alert) exists and notifies by email (ADR-0005 IMP-004) |
-| [ ] | `terraform apply` and `terraform destroy` ran clean against Floci |
-| [ ] | Prices in section 2 re-checked on aws.amazon.com on the day, especially every UNVERIFIED row; this file updated |
-| [ ] | Bedrock model access granted for the chosen Claude model and Titan V2; model and endpoint type (global) confirmed |
-| [ ] | Free Tier credits and eligibility checked in the Billing console (AgentCore credits UNVERIFIED) |
-| [ ] | `log_retention_days = 1`, `force_destroy = true`, tags `project=aws-ops-copilot` on every resource |
-| [ ] | Vector store set to S3 Vectors; no OpenSearch collection in the plan (`terraform plan` reviewed) |
-| [ ] | Lambdas outside VPC, or NAT/Cost Explorer path resolved if inside |
-| [ ] | One documented destroy command (for example `make destroy`) tested; a second terminal ready with it |
-| [ ] | Timer set to 40 minutes; question list capped at 20; guardrails at boundaries only |
-| [ ] | Explicit go-ahead from the owner for the deploy (CLAUDE.md rule) |
-| [ ] | After destroy: tag search shows zero resources; KMS key shows "pending deletion"; Billing page checked next day |
-
-## 10. Verified and unverified prices with sources
+## 9. Verified and unverified prices with sources
 
 Fetched on 2026-12-06. Pages did not show a publication date except where noted.
 

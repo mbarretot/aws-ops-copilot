@@ -43,7 +43,7 @@ The runbooks Lambda gets `KNOWLEDGE_BASE_ID=floci-no-kb` on Floci. Schemas, KB, 
 
 The real-AWS paths are covered by `tests/real_config.tftest.hcl`, which uses a mocked provider: no network, no credentials.
 
-## Real AWS checklist (ADR-0005: one session of about 30 min, 3 USD cap)
+## Deploying to real AWS (one session of about 30 min, 3 USD cap)
 
 1. Explicit go-ahead from the owner for this session. Never from CI.
 2. Create the budget first: `alert_email` is required, the budget alerts at 80% and 100% of `budget_limit_usd` (default 3).
