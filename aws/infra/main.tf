@@ -1,5 +1,5 @@
 # AWS Ops Copilot lab foundation (Phase 1): encryption, runbooks bucket,
-# approvals topic and log group. IAM lives in iam.tf. No Lambdas yet.
+# approvals topic and log group. IAM lives in iam.tf; the managed plane (KB, Lambdas, Gateway, Runtime) is in its own files.
 
 data "aws_caller_identity" "current" {}
 

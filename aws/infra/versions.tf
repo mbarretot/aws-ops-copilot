@@ -1,7 +1,8 @@
 terraform {
   required_version = ">= 1.6"
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 6.10" }
+    aws     = { source = "hashicorp/aws", version = "~> 6.10" }
+    archive = { source = "hashicorp/archive", version = "~> 2.7" }
   }
 }
 
@@ -17,12 +18,17 @@ provider "aws" {
 
   # Only services this stack uses. Budgets are skipped on Floci (see budget.tf).
   endpoints {
-    cloudwatchlogs = local.ep
-    iam            = local.ep
-    kms            = local.ep
-    s3             = local.ep
-    sns            = local.ep
-    sts            = local.ep
+    bedrockagent     = local.ep # Floci gap: not implemented, KB resources are skipped on Floci
+    bedrockagentcore = local.ep
+    cloudwatchlogs   = local.ep
+    ecr              = local.ep
+    iam              = local.ep
+    kms              = local.ep
+    lambda           = local.ep
+    s3               = local.ep
+    s3vectors        = local.ep
+    sns              = local.ep
+    sts              = local.ep
   }
 
   default_tags {

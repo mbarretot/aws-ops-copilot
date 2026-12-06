@@ -71,3 +71,37 @@ variable "ssm_automation_document" {
   type        = string
   default     = "opscopilot-*"
 }
+
+variable "embedding_model_id" {
+  description = "Bedrock embedding model for the Knowledge Base. The vector index dimension (1024) must match it."
+  type        = string
+  default     = "amazon.titan-embed-text-v2:0"
+}
+
+variable "agent_model_id" {
+  description = "Bedrock model (or inference profile) ID the agent runtime may invoke. Passed to the agent as MODEL_ID."
+  type        = string
+  default     = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+  validation {
+    condition     = can(regex("^([a-z]{2}\\.)?[a-z0-9-]+\\.[a-z0-9.:-]+$", var.agent_model_id))
+    error_message = "agent_model_id must look like a Bedrock model ID, optionally with a regional prefix (e.g. us.)."
+  }
+}
+
+variable "agent_image_uri" {
+  description = "Container image URI for the AgentCore Runtime (arm64). Empty = no runtime is created, because no image exists yet."
+  type        = string
+  default     = ""
+}
+
+variable "lambda_reserved_concurrency" {
+  description = "Reserved concurrency per tool Lambda. Real AWS needs at least 10 unreserved units account-wide, so new accounts with the default quota of 10 must set -1 (no reservation)."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.lambda_reserved_concurrency >= -1
+    error_message = "lambda_reserved_concurrency must be -1 (none) or a non-negative number."
+  }
+}

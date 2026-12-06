@@ -1,4 +1,4 @@
-# One least-privilege role per function. Lambda assumes them; no Lambdas exist yet.
+# One least-privilege role per function. Lambda assumes them (fn-runbooks and the tool Lambdas live in lambda.tf).
 
 locals {
   roles = {
