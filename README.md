@@ -101,4 +101,3 @@ Breakdown and sources: [`cost-estimate.md`](cost-estimate.md).
 | `aws/infra/` | Terraform and its tests |
 | `adr/` | Architecture decision records |
 | `docs/` | Animated architecture GIFs |
-| `odd/tasks/` | Per-phase task tracking and verification evidence |
