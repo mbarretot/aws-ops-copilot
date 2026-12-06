@@ -6,6 +6,7 @@ from mcp.client.streamable_http import streamablehttp_client
 from strands.tools.mcp import MCPClient
 
 from .agents import build_orchestrator, default_model
+from .gateway_auth import auth_for
 
 MAX_PROMPT_CHARS = 4000
 
@@ -14,13 +15,17 @@ _agent = None
 _mcp = None
 
 
+def mcp_transport(url):
+    return streamablehttp_client(url, auth=auth_for(url))
+
+
 def get_agent():
     """Built on first request so importing this module needs no AWS or network."""
     global _agent, _mcp
     if _agent is None:
-        # shortcut: local MCP server URL; part 2b swaps it for the AgentCore Gateway URL.
+        # Local MCP server by default; the Gateway URL (signed with SigV4) in AWS.
         url = os.environ.get("MCP_URL", "http://localhost:8000/mcp")
-        _mcp = MCPClient(lambda: streamablehttp_client(url))
+        _mcp = MCPClient(lambda: mcp_transport(url))
         _mcp.start()
         _agent = build_orchestrator(default_model(), _mcp.list_tools_sync())
     return _agent
