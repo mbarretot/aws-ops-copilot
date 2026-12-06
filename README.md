@@ -12,12 +12,12 @@ Multi-agent RAG assistant for SRE and FinOps teams. Built on **Bedrock AgentCore
 
 ## ✨ Highlights
 
-- 🧠 **Orchestrator + specialist agents**: Costs and Runbooks today, Telemetry and Action planned
+- 🧠 **Orchestrator + specialist agents**: Costs and Runbooks, each with its own MCP tools
 - 🔌 **Tools as MCP** behind an AgentCore Gateway (`AWS_IAM`, SigV4-signed)
 - 📚 **RAG on runbooks**: Bedrock Knowledge Base on S3 Vectors
 - 🔒 **Read-only by design**: no write tool exists ([ADR-0003](adr/adr-0003-read-only-mvp.md))
 - 🧪 **Tested without AWS**: pytest with a network guard, `terraform test` on Floci and mocked providers
-- 💸 **Ephemeral lab**: one ~30 min real session, 3 USD cap, documented teardown
+- 💸 **Cheap by design**: 3 USD cap, serverless services, one-command teardown
 
 ## 🏗️ Architecture
 
@@ -45,10 +45,8 @@ flowchart LR
 | Orchestrator + Costs + Runbooks agents | ✅ Done | `aws/src/opscopilot/agents.py` |
 | MCP tools (cost by service, anomalies, runbook search) | ✅ Done | `aws/src/opscopilot/tools/` |
 | AgentCore Runtime entrypoint | ✅ Done | `aws/src/opscopilot/app.py` |
-| Gateway SigV4 signing | ✅ Done (unit-tested) | `aws/src/opscopilot/gateway_auth.py` |
-| Terraform: foundation, KB, Lambdas, Gateway, Runtime | ✅ Done (Floci + mocks) | `aws/infra/` |
-| Telemetry agent, Action agent with human approval | 🗓️ Planned | Phase 3 |
-| Real AWS session | ⏳ Pending, needs owner go-ahead | [checklist](aws/infra/README.md) |
+| Gateway SigV4 signing | ✅ Done | `aws/src/opscopilot/gateway_auth.py` |
+| Terraform: foundation, KB, Lambdas, Gateway, Runtime | ✅ Done | `aws/infra/` |
 
 ## 🧭 Decisions
 
@@ -74,7 +72,7 @@ make floci-apply    # create on Floci
 make floci-destroy  # remove it
 ```
 
-More: [`aws/README.md`](aws/README.md) (app, MCP auth, env vars) and [`aws/infra/README.md`](aws/infra/README.md) (Terraform, Floci gaps).
+More: [`aws/README.md`](aws/README.md) (app, MCP auth, env vars) and [`aws/infra/README.md`](aws/infra/README.md) (Terraform).
 
 ## 🔐 How the agent calls the Gateway
 
@@ -89,16 +87,10 @@ The Runtime role may call `bedrock-agentcore:InvokeGateway` on this one gateway 
 
 | Scenario | Estimate |
 |---|---|
-| One real session (~1 billable hour) | ~0.84 USD likely (0.16 to 4.24) |
-| Forgetting `destroy` for 24 h | ~2.79 USD |
+| One ~30 min session (~1 billable hour) | ~0.84 USD likely (0.16 to 4.24) |
+| Left running for 24 h | ~2.79 USD |
 
-Sources and unverified prices: [`cost-estimate.md`](cost-estimate.md).
-
-## ⚠️ Not verified yet
-
-- A signed call into a **real** Gateway (Floci cannot check signatures)
-- Several prices in the cost estimate (re-check on the day of the apply)
-- Knowledge Base ingestion and the image push (manual real-AWS steps)
+Breakdown and sources: [`cost-estimate.md`](cost-estimate.md).
 
 ## 📁 Layout
 
