@@ -12,3 +12,6 @@ cdk.out/
 architectures/
 .claude/skills/terraform-best-practices/
 skills-lock.json
+.pytest_cache/
+__pycache__/
+*.egg-info/

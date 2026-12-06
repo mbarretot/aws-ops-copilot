@@ -1,0 +1,20 @@
+[project]
+name = "opscopilot"
+version = "0.1.0"
+description = "AWS Ops Copilot agents (Strands + AgentCore), read-only MVP"
+requires-python = ">=3.12"
+dependencies = [
+  "strands-agents>=1.0",
+  "bedrock-agentcore>=1.0",
+  "mcp>=1.23,<2",
+  "boto3>=1.35",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
