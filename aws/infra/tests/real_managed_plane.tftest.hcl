@@ -133,6 +133,10 @@ run "runtime_role_least_privilege" {
     error_message = "Runtime must be allowed to call the Gateway (AWS_IAM)."
   }
   assert {
+    condition     = length([for s in data.aws_iam_policy_document.runtime[0].statement : s if contains(s.actions, "bedrock-agentcore:InvokeGateway") && s.resources == toset([aws_bedrockagentcore_gateway.main.gateway_arn])]) == 1
+    error_message = "InvokeGateway must be scoped to exactly this gateway ARN."
+  }
+  assert {
     condition     = !contains(flatten([for s in data.aws_iam_policy_document.runtime[0].statement : s.actions]), "bedrock:*")
     error_message = "No service-wide wildcard."
   }

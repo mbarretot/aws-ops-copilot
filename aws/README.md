@@ -51,6 +51,10 @@ A real answer calls the model through Bedrock, which needs AWS credentials with 
 
 `KNOWLEDGE_BASE_ID` must be set for `search_runbooks`.
 
+### MCP auth (`src/opscopilot/gateway_auth.py`)
+
+`MCP_URL` defaults to the unsigned local server. If its host matches `<id>.gateway.bedrock-agentcore.<region>.amazonaws.com` (the AgentCore Gateway, `AWS_IAM`), every MCP request is SigV4-signed (service `bedrock-agentcore`, region from the host) with the default boto3 credential chain; missing credentials fail at startup with a clear error. `MCP_AUTH=sigv4` forces signing for another URL (needs `AWS_REGION`), `MCP_AUTH=none` forces unsigned. The caller role needs `bedrock-agentcore:InvokeGateway` on the gateway ARN. Not verified against a real Gateway.
+
 ## Floci gaps (verified 2026-12-06)
 
 - Cost Explorer: `get_cost_and_usage` works but returns zero cost for a fixed list of services, so it only proves wiring, not real numbers.

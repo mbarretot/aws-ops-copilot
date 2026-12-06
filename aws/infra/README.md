@@ -60,7 +60,7 @@ The real-AWS paths are covered by `tests/real_config.tftest.hcl`, which uses a m
    terraform apply -var alert_email=you@example.com -var agent_image_uri=<ecr_repository_url>:v1
    ```
 7. Upload runbooks to the bucket and start the Knowledge Base ingestion job (Terraform does not run it): `aws bedrock-agent start-ingestion-job --knowledge-base-id <id> --data-source-id <id>`. Until then `search_runbooks` returns no passages.
-8. The Gateway uses `AWS_IAM`: callers must SigV4-sign MCP requests (service `bedrock-agentcore`) and have `bedrock-agentcore:InvokeGateway`. The agent app does not sign requests yet (`app.py` uses a plain MCP client); add signing before the first real run.
+8. The Gateway uses `AWS_IAM`: the agent signs MCP requests with SigV4 (service `bedrock-agentcore`) using the Runtime role credentials; the role has `bedrock-agentcore:InvokeGateway` on this gateway ARN only. Not verified against a real Gateway: the first real run must confirm the signed `initialize` and `tools/list` calls return 200 (Floci cannot check the signature).
 9. Teardown with one command: `terraform destroy -var alert_email=you@example.com` (same `-var agent_image_uri` if it was set). ECR `force_delete` and the vector bucket `force_destroy` remove images and vectors.
 10. Verify nothing remains:
    ```sh
