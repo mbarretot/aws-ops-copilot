@@ -31,7 +31,8 @@ def default_model() -> BedrockModel:
 
 
 def _pick(tools, names: set[str]) -> list:
-    return [t for t in tools if getattr(t, "tool_name", None) in names]
+    # AgentCore Gateway names tools "<target>___<tool>"; the local MCP server uses the bare name.
+    return [t for t in tools if (getattr(t, "tool_name", None) or "").split("___")[-1] in names]
 
 
 def build_costs_agent(model, tools) -> Agent:

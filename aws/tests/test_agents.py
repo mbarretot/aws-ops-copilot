@@ -64,3 +64,12 @@ def test_default_model_reads_env(monkeypatch):
     assert agents.default_model().get_config()["model_id"] == "some.model-v1"
     monkeypatch.delenv("MODEL_ID")
     assert agents.default_model().get_config()["model_id"] == "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+
+def test_gateway_prefixed_tool_names_are_matched():
+    """AgentCore Gateway publishes tools as <target>___<tool>; specialists must still find theirs."""
+    from types import SimpleNamespace
+
+    gw = [SimpleNamespace(tool_name=n) for n in ("costs___get_cost_by_service", "costs___get_cost_anomalies", "runbooks___search_runbooks")]
+    assert {t.tool_name for t in agents._pick(gw, agents.COST_TOOLS)} == {"costs___get_cost_by_service", "costs___get_cost_anomalies"}
+    assert {t.tool_name for t in agents._pick(gw, agents.RUNBOOK_TOOLS)} == {"runbooks___search_runbooks"}
