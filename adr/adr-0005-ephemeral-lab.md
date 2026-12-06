@@ -65,9 +65,8 @@ Cost is driven by hourly-billed resources (interface VPC endpoints, and the Know
 - **IMP-002**: Use `force_destroy` on buckets, short log retention and a tag such as `project=aws-ops-copilot`.
 - **IMP-003**: Pick the Knowledge Base vector store in the cost estimate. Prefer the cheapest option that works. Verify all prices before the real run, because the figures discussed so far are estimates.
 - **IMP-004**: Create an AWS Budget with an alert at 3 USD before the first real apply.
-- **IMP-005**: Record the cost estimate per session hour in the Obsidian note (costs table).
+- **IMP-005**: Record the cost estimate per session hour in `cost-estimate.md`.
 
 ## References
 
 - **REF-001**: ADR-0004 (Terraform as IaC tool).
-- **REF-002**: Obsidian note `Proyectos/Copiloto de operaciones en AWS` (phases, costs).

@@ -22,7 +22,6 @@ AWS Ops Copilot needs infrastructure as code for IAM Identity Center, Bedrock Ag
 - Free/serverless tiers, budgets on, documented teardown.
 - Changes are tested against the Floci emulator (`floci-aws`, :4566) before any real AWS deploy.
 - Real deploys and destroys need explicit approval.
-- The Obsidian note lists "Terraform/CDK" for Phase 1; the choice was open.
 
 ## Decision
 
@@ -73,6 +72,4 @@ Rationale: declarative plan/apply workflow with a reviewable `plan` before any r
 
 ## References
 
-- **REF-001**: Obsidian note `Proyectos/Copiloto de operaciones en AWS` (ADR table, phases).
-- **REF-002**: ADR-001 to ADR-003 in that note (still proposed).
-- **REF-003**: https://developer.hashicorp.com/terraform
+- **REF-001**: https://developer.hashicorp.com/terraform
